@@ -2,13 +2,13 @@
 <html lang="fr">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="description" content="Ascension : le carnet de musculation qui te fait progresser. Séances, rangs de force, quêtes. Sans compte, tes données restent sur ton téléphone.">
         <title>Ascension</title>
         <link rel="stylesheet" href="style.css">
         <link rel="manifest" href="manifest.json">
+        <link rel="apple-touch-icon" href="icon-192.png">
         <meta name="theme-color" content="#8C8B5E">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
         </head>
     <body>
         <div id="lock-screen">
@@ -26,8 +26,6 @@
             <nav id="nav-onglets">
                 <button data-page="accueil" class="onglet actif"><span class="onglet-icone"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg></span><span class="onglet-label">Accueil</span></button>
                 <button data-page="muscu" class="onglet"><span class="onglet-icone"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9v6"/><path d="M5.5 7v10"/><path d="M5.5 12h13"/><path d="M18.5 7v10"/><path d="M21.5 9v6"/></svg></span><span class="onglet-label">Muscu</span></button>
-                <button data-page="course" class="onglet"><span class="onglet-icone"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span><span class="onglet-label">Course</span></button>
-                <button data-page="nutrition" class="onglet"><span class="onglet-icone"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v7a3 3 0 0 0 6 0V3"/><path d="M8 3v18"/><path d="M17 3c-1.5 1-2 3-2 6s.5 4 2 5v7"/></svg></span><span class="onglet-label">Nutrition</span></button>
             </nav>
 
         <div id="page-accueil" class="page actif">
@@ -217,45 +215,6 @@
             </div>
         </div>
 
-        <div id="page-course" class="page">
-                <h2>Course</h2>
-                <div class="course-stats">
-                    <p id="course-etat">Prêt</p>
-                    <p id="course-distance">Distance: 0.00km</p>
-                    <p id="course-temps">Temps: 00:00</p>
-                    <p id="course-allure">Allure: --/km</p>
-                </div>
-                <div id="carte-course"></div>
-            <button id="btn-start-course" class="btn-primaire">Démarrer</button>
-            <button id="btn-pause-course" class="btn-secondaire">Mettre en pause</button>
-            <button id="btn-stop-course" class="btn-secondaire">Terminer</button>
-            <ul id="liste-courses"></ul>
-            </div>
-                        <div id="page-nutrition" class="page">
-            <h2>Nutrition</h2>
-
-            <h3>Ajouter un aliment</h3>
-            <div class="nutri-recherche">
-                <input id="nutri-input" type="text" placeholder="Chercher un aliment...">
-                <button id="btn-nutri-chercher" class="btn-primaire">Chercher</button>
-            </div>
-            <ul id="nutri-resultats"></ul>
-
-
-            <div class="nutri-resume">
-                <p id="nutri-calories"></p>
-                <div class="quete-barre">
-                    <div id="nutri-fill" class="quete-fill"></div>
-                </div>
-                <p id="nutri-macros"></p>
-            </div>
-
-            <h3>Repas d'aujourd'hui</h3>
-            <ul id="nutri-repas"></ul>
-
-
-        </div>
-
         <div id="page-profil" class="page">
                     <button id="btn-retour-profil" class="btn-tertiaire">← Retour</button>
                     <h2>Profil / Progression</h2>
@@ -306,6 +265,22 @@
                     <button id="btn-export" class="btn-secondaire">Exporter mes données</button>
                     <button id="btn-import" class="btn-secondaire">Importer une sauvegarde</button>
                     <input id="input-import" type="file" accept="application/json,.json" hidden>
+
+                    <h3>À propos</h3>
+                    <details class="mentions">
+                        <summary>Confidentialité</summary>
+                        <p><strong>Aucune donnée ne quitte ton appareil.</strong> Ascension n'a pas de compte ni de serveur de données : tes séances, ton poids, ton XP et tes réglages sont enregistrés uniquement dans le stockage local de ton navigateur.</p>
+                        <p>Aucune publicité, aucun traceur, aucun cookie d'analyse, aucune police ni script chargé depuis un service tiers. Les notifications de repos sont créées localement par l'application.</p>
+                        <p>Comme pour tout site, l'hébergeur (voir « Mentions légales ») voit l'adresse IP de ton appareil quand la page se charge. Il n'a accès à aucune de tes données d'entraînement.</p>
+                        <p>Pour tout effacer : supprime les données du site dans les réglages de ton navigateur, ou désinstalle l'application. Pour tout garder : « Exporter mes données ».</p>
+                    </details>
+                    <details class="mentions">
+                        <summary>Mentions légales</summary>
+                        <p><strong>Éditeur :</strong> particulier, à titre non professionnel. Son identité a été communiquée à l'hébergeur.</p>
+                        <p><strong>Hébergeur :</strong> Netlify, Inc. (netlify.com).</p>
+                        <p id="mentions-contact" hidden></p>
+                        <p>Application gratuite, sans publicité. Ascension n'est pas un dispositif médical et ne remplace pas l'avis d'un professionnel de santé ou d'un coach. Les rangs de force sont des repères indicatifs calculés à partir de barèmes publics (Strength Level).</p>
+                    </details>
                 </div>
                 <div id="page-seance" class="page">
     <button id="btn-sortir-seance" class="btn-tertiaire">← Quitter l'écran (la séance continue)</button>
@@ -359,6 +334,7 @@
                 <div id="onb-etape-1">
                     <h2>Bienvenue sur Ascension</h2>
                     <p class="aide-texte">Trois questions pour régler l'app sur toi.</p>
+                    <p class="aide-texte note-donnees">🔒 Pas de compte : tes données restent sur ce téléphone. Sauvegarde-les de temps en temps (Profil → Exporter), sinon elles disparaissent si tu vides ton navigateur ou changes de téléphone.</p>
                     <label class="onb-label" for="onb-poids">Ton poids (kg)</label>
                     <input id="onb-poids" type="text" inputmode="decimal" placeholder="ex. 80" autocomplete="off">
                     <p class="onb-label">Ton objectif</p>
@@ -397,6 +373,10 @@
         <div id="resume-seance" hidden>
             <div id="resume-boite">
                 <canvas id="resume-canvas" width="1080" height="1350"></canvas>
+                <div id="resume-rappel" class="resume-rappel" hidden>
+                    <p>🔒 Tes données ne sont que sur ce téléphone.</p>
+                    <button id="resume-sauvegarder" class="btn-secondaire">Sauvegarder mes données</button>
+                </div>
                 <div class="resume-actions">
                     <button id="resume-partager" class="btn-primaire">Partager</button>
                     <button id="resume-telecharger" class="btn-secondaire">Télécharger</button>

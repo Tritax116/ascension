@@ -1,16 +1,6 @@
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");
 }
-let suiviId = null;
-let dernierePosition = null;
-let distanceCourse = 0;
-let debutCourse = null;
-let carte = null;
-let ligneTrace = null;
-let pointsTrace = [];
-let marqueur = null;
-let enPause = false;
-let pauseDebut = null;
 let filtreMuscle = null;
 let verrouEcran = null;
 let seanceEnCours = JSON.parse(localStorage.getItem("seanceEnCours")) || null;
@@ -31,13 +21,13 @@ for (let i = 0; i < exosPerso.length; i++) {
 let filtresSelecteur = { muscle: null, materiel: null };
 let modeCarte = "volume";
 const FOURCHETTES = { force: { min: 4, max: 6 }, masse: { min: 8, max: 12 }, forme: { min: 12, max: 15 } };
-// Fonctions mises en pause : passe a true pour les remettre (onglet + Profil + badges).
-const MODULES_ACTIFS = { course: false, nutrition: false };
 const ORDRE_JOURS = [1, 2, 3, 4, 5, 6, 0];
 const NOMS_JOURS_COURTS = { 1: "Lun", 2: "Mar", 3: "Mer", 4: "Jeu", 5: "Ven", 6: "Sam", 0: "Dim" };
 const NOMS_JOURS_LONGS = { 1: "lundi", 2: "mardi", 3: "mercredi", 4: "jeudi", 5: "vendredi", 6: "samedi", 0: "dimanche" };
 let onboardingEtat = { objectif: "masse", jours: [1, 2, 3, 5] };
 let dernierResume = null;
+// Adresse de contact affichee dans "Mentions legales" (laisser vide pour ne rien afficher).
+const CONTACT_EMAIL = "";
 let minuteurFinRepos = null;
 let notifRepos = { exo: "", prochaine: "" };
 const NOTIF_TAG = "repos-ascension";
@@ -82,7 +72,7 @@ const LEGENDES_CARTE = {
 };
 
 // Programmes : 5 exercices max par seance. Le jour est donne par le planning
-// de Kylian (etat.planning), pas par ces listes. Modifiables ici.
+// de l'utilisateur (etat.planning), pas par ces listes. Modifiables ici.
 const JOURS_SPLIT4_DEFAUT = [1, 2, 3, 5];
 const PROGRAMMES_SPLIT4 = [
     { nom: "Jambes", exercices: ["hack-squat", "bulgarian-squat", "leg-extension", "leg-curl-assis", "mollets-debout"] },
@@ -168,7 +158,7 @@ const EXO_REFERENCE = {
 // Un exercice ABSENT des deux tables (STANDARDS_EXO et COEF_EXO) n'est pas classe : mieux vaut
 // aucun rang qu'un rang faux (rear delt et mollets debout n'ont volontairement aucun rang).
 // ATTENTION : un exercice present dans STANDARDS_EXO ne doit PAS etre ici (coefficient ignore).
-// Convention halteres : le poids saisi est celui d'UN haltere (comme dans le programme de Kylian).
+// Convention halteres : le poids saisi est celui d'UN haltere (convention de l'app).
 // Ces 2 chiffres sont des ESTIMATIONS (aucun bareme public lu) : a prendre avec prudence.
 const COEF_EXO = {
     "bulgarian-squat": 0.3,          // par haltere (la page Strength Level parle d'une barre : non utilisee)
@@ -536,29 +526,23 @@ function renderAnneaux() {
 }
 
 
-let etat = JSON.parse(localStorage.getItem("etat")) || { xp: 0, streak: 0, bestStreak: 0, lastActiveDate: null, history: {}, muscu: [], course: [] };
+let etat = JSON.parse(localStorage.getItem("etat")) || { xp: 0, streak: 0, bestStreak: 0, lastActiveDate: null, history: {}, muscu: [] };
 const badges = [
     { id: "muscu10", nom: "10 exercices de muscu", type: "muscu", cible: 10, xp: 150 },
-    { id: "courses5", nom: "5 courses", type: "course", cible: 5, xp: 200 },
+    { id: "seances10", nom: "10 séances terminées", type: "seances", cible: 10, xp: 150 },
+    { id: "seances50", nom: "50 séances terminées", type: "seances", cible: 50, xp: 400 },
     { id: "streak7", nom: "Streak de 7 jours", type: "streak", cible: 7, xp: 100 },
     { id: "streak30", nom: "Streak de 30 jours", type: "streak", cible: 30, xp: 500 },
 ];
 if (!etat.badges) etat.badges = {};
 if (!etat.muscu) etat.muscu = [];
-if (!etat.course) etat.course = [];
 if (!etat.history) etat.history = {};
 if (etat.poids === undefined) etat.poids = 70;
 if (!etat.seances) etat.seances = [];
-if (!etat.nutrition) etat.nutrition = { objectif: 2200, repas: [] };
 if (!etat.notesExos) etat.notesExos = {};
 // La section Mobilite n'existe plus : on purge ses anciennes donnees.
 if (etat.mobilite) {
     delete etat.mobilite;
-}
-for (let i = 0; i < etat.course.length; i++) {
-    if (etat.course[i].trace && etat.course[i].trace.length > 300) {
-        etat.course[i].trace = simplifierTrace(etat.course[i].trace, 300);
-    }
 }
 let rangs = [
     { nom: "Bronze", division: "III", seuil: 0, couleur: "#A67C52" },
@@ -610,13 +594,19 @@ function importerDonnees(fichier) {
     lecteur.readAsText(fichier);
 }
 
+function renderMentions() {
+    const contact = document.getElementById("mentions-contact");
+    contact.hidden = CONTACT_EMAIL === "";
+    contact.textContent = CONTACT_EMAIL === "" ? "" : "Contact : " + CONTACT_EMAIL;
+}
+
 function renderRappelSauvegarde() {
     const bloc = document.getElementById("rappel-sauvegarde");
     let jours = null;
     if (etat.derniereSauvegarde) {
         jours = joursEntre(etat.derniereSauvegarde, todayStr());
     }
-    const afficher = etat.seances.length > 0 && (jours === null || jours >= 14);
+    const afficher = etat.seances.length > 0 && (jours === null || jours >= 7);
     bloc.hidden = !afficher;
     if (afficher) {
         document.getElementById("rappel-sauvegarde-texte").textContent = jours === null
@@ -703,9 +693,6 @@ for (let i = 0; i < boutonsOnglets.length; i++) {
 }
 
 document.getElementById("btn-presence").addEventListener("click", markPresence);
-document.getElementById("btn-start-course").addEventListener("click", demarrerCourse);
-document.getElementById("btn-pause-course").addEventListener("click", togglePause);
-document.getElementById("btn-stop-course").addEventListener("click", terminerCourse);
 document.getElementById("btn-hydra").addEventListener("click", logHydratation);
 document.getElementById("input-poids-perso").addEventListener("change", setPoids);
 document.getElementById("btn-demarrer-seance").addEventListener("click", demarrerSeance);
@@ -713,7 +700,6 @@ document.getElementById("btn-abandonner-seance").addEventListener("click", aband
 document.getElementById("btn-ajouter-exo").addEventListener("click", ouvrirSelecteur);
 document.getElementById("btn-fermer-selecteur").addEventListener("click", fermerSelecteur);
 document.getElementById("btn-terminer-seance").addEventListener("click", terminerSeance);
-document.getElementById("btn-nutri-chercher").addEventListener("click", chercherAliment);
 const champRecherche = document.getElementById("selecteur-recherche");
 const boutonVider = document.getElementById("btn-vider-recherche");
 
@@ -735,6 +721,10 @@ document.getElementById("btn-retour-profil").addEventListener("click", function 
     changerPage("accueil");
 });
 document.getElementById("btn-export").addEventListener("click", exporterDonnees);
+document.getElementById("resume-sauvegarder").addEventListener("click", function () {
+    exporterDonnees();
+    document.getElementById("resume-rappel").hidden = true;
+});
 document.getElementById("btn-sauvegarder-maintenant").addEventListener("click", exporterDonnees);
 document.getElementById("option-notifs").addEventListener("change", function (evenement) {
     etat.notifRepos = evenement.target.checked;
@@ -833,7 +823,6 @@ for (let i = 0; i < boutonsVue.length; i++) {
 genererQueteDuJour();
 genererDefiDuJour();
 genererHydratationDuJour();
-majEtatCourse(false);
 document.getElementById("input-poids-perso").value = etat.poids;
 render();
 
@@ -847,7 +836,7 @@ function citationsAleatoire() {
 
 function valeurBadge(type) {
     if (type === "muscu") return etat.muscu.length;
-    if (type === "course") return etat.course.length;
+    if (type === "seances") return etat.seances.length;
     if (type === "streak") return etat.bestStreak;
     return 0;
 }
@@ -882,6 +871,7 @@ function render() {
     document.getElementById("message-coach").textContent = messageCoach();
     renderProfilProgramme();
     renderRappelSauvegarde();
+    renderMentions();
     renderRangsForce();
     renderOptionsNotifs();
     majDefiAuto();
@@ -892,7 +882,6 @@ function render() {
     if (dejaFait && besoinOnboarding() && document.getElementById("onboarding").hidden) {
         ouvrirOnboarding();
     }
-    renderCourse();
     renderMuscu();
     majQueteAuto();
     renderQuete();
@@ -905,7 +894,6 @@ function render() {
     rappelHydratation();
     renderModules();
     renderCalendrierModules();
-    renderNutrition();
     renderStreak();
 }
 setInterval(majDureeSeance, 1000);
@@ -990,172 +978,6 @@ function renderMuscu() {
     }
 }
 
-
-function distanceKm(lat1, lon1, lat2, lon2) {
-    const R = 6371;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-}
-
-function demarrerCourse() {
-    distanceCourse = 0;
-    dernierePosition = null;
-    debutCourse = Date.now();
-    initCarte();
-    carte.invalidateSize();
-    pointsTrace = [];
-    if (ligneTrace) {
-        carte.removeLayer(ligneTrace);
-        ligneTrace = null;
-    }
-    suiviId = lancerSuivi();
-    intervalId = setInterval(mettreAJourTemps, 1000);
-    majEtatCourse(true);
-}
-
-function lancerSuivi() {
-    return navigator.geolocation.watchPosition(
-        traiterPosition,
-        erreurPosition,
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-}
-
-function erreurPosition(err) {
-    document.getElementById("course-etat").textContent = "⚠ GPS : " + err.message;
-}
-
-function initCarte() {
-    if (carte) return;
-    carte = L.map("carte-course").setView([48.8566, 2.3522], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap"
-    }).addTo(carte);
-}
-
-function mettreAJourTemps() {
-    const ecoule = Date.now() - debutCourse;
-    const secondesTotal = Math.floor(ecoule / 1000);
-    const minutes = Math.floor(secondesTotal / 60);
-    const secondes = secondesTotal % 60;
-    document.getElementById("course-temps").textContent = "Temps : " + pad(minutes) + ":" + pad(secondes);
-    if (distanceCourse > 0) {
-        const minutesTotal = ecoule / 1000 / 60;
-        const allure = minutesTotal / distanceCourse;
-        const alMin = Math.floor(allure);
-        const alSec = Math.floor((allure - alMin) * 60);
-        document.getElementById("course-allure").textContent = "Allure : " + alMin + ":" + pad(alSec) + " /km";
-    }
-}
-
-function togglePause() {
-    if (!enPause) {
-        enPause = true;
-        navigator.geolocation.clearWatch(suiviId);
-        clearInterval(intervalId);
-        pauseDebut = Date.now();
-        document.getElementById("btn-pause-course").textContent = "reprendre";
-    }
-    else {
-        enPause = false;
-        debutCourse += (Date.now() - pauseDebut);
-        dernierePosition = null;
-        suiviId = lancerSuivi();
-        intervalId = setInterval(mettreAJourTemps, 1000);
-        document.getElementById("btn-pause-course").textContent = "Pause";
-    }
-}
-
-// Le trace GPS complet remplirait vite localStorage : on garde 300 points au plus.
-function simplifierTrace(points, max) {
-    if (points.length <= max) {
-        return points.slice();
-    }
-    const pas = points.length / max;
-    const resultat = [];
-    for (let i = 0; i < max; i++) {
-        resultat.push(points[Math.floor(i * pas)]);
-    }
-    resultat.push(points[points.length - 1]);
-    return resultat;
-}
-
-function terminerCourse() {
-    navigator.geolocation.clearWatch(suiviId);
-    clearInterval(intervalId);
-    const dureeMinutes = (Date.now() - debutCourse) / 1000 / 60;
-    if (distanceCourse < 0.1) {
-        informer("Course trop courte (moins de 100 m) : elle n'est pas enregistrée.");
-    } else {
-        etat.course.push({
-            distance: distanceCourse,
-            duree: dureeMinutes,
-            date: todayStr(),
-            allure: dureeMinutes / distanceCourse,
-            trace: simplifierTrace(pointsTrace, 300)
-        });
-        etat.xp += Math.min(80, Math.max(15, distanceCourse * 10));
-    }
-    document.getElementById("course-temps").textContent = "Temps : 00:00";
-    document.getElementById("course-allure").textContent = "Allure : -- /km";
-    document.getElementById("course-distance").textContent = "Distance : 0.00 km";
-    render();
-    save();
-    majEtatCourse(false);
-}
-
-function renderCourse() {
-    let listeCourses = document.getElementById("liste-courses");
-    listeCourses.innerHTML = "";
-    if (etat.course.length === 0) {
-        listeCourses.innerHTML = "<li>Aucune course encore. Lance ta première sortie !</li>";
-        return;
-    }
-    const indices = [];
-    for (let i = 0; i < etat.course.length; i++) { indices.push(i); }
-    indices.sort(function (a, b) { return (etat.course[b].favori ? 1 : 0) - (etat.course[a].favori ? 1 : 0); });
-    for (let k = 0; k < indices.length; k++) {
-        const i = indices[k];
-        const c = etat.course[i];
-        const ligne = document.createElement("li");
-        ligne.textContent = (c.favori ? "★ " : "") + c.distance.toFixed(2) + " km - " + formaterDuree(c.duree) + " - " + c.date + " ";
-        const btnFav = document.createElement("button");
-        btnFav.textContent = c.favori ? "★" : "☆";
-        btnFav.className = "btn-suppr";
-        btnFav.addEventListener("click", function () { toggleFavori(i); });
-        ligne.appendChild(btnFav);
-        if (c.trace && c.trace.length > 0) {
-            const btnVoir = document.createElement("button");
-            btnVoir.textContent = "Voir";
-            btnVoir.className = "btn-suppr";
-            btnVoir.addEventListener("click", function () { voirParcours(i); });
-            ligne.appendChild(btnVoir);
-        }
-        listeCourses.appendChild(ligne);
-    }
-}
-
-function toggleFavori(i) {
-    etat.course[i].favori = !etat.course[i].favori;
-    save();
-    renderCourse();
-}
-
-function voirParcours(i) {
-    const c = etat.course[i];
-    if (!c.trace || c.trace.length === 0) { return; }
-    initCarte();
-    carte.invalidateSize();
-    if (ligneTrace) { carte.removeLayer(ligneTrace); }
-    ligneTrace = L.polyline(c.trace, { color: "#5DBEBE", weight: 5 }).addTo(carte);
-    carte.fitBounds(ligneTrace.getBounds());
-    document.getElementById("carte-course").scrollIntoView({ behavior: "smooth" });
-}
 
 function getRang() {
     let rangActuel = rangs[0];
@@ -1658,19 +1480,6 @@ function passerOnboarding() {
     render();
 }
 
-// Cache les onglets des modules mis en pause (voir MODULES_ACTIFS).
-function appliquerModulesActifs() {
-    for (const module in MODULES_ACTIFS) {
-        if (!MODULES_ACTIFS[module]) {
-            const onglet = document.querySelector('.onglet[data-page="' + module + '"]');
-            if (onglet) {
-                onglet.hidden = true;
-            }
-        }
-    }
-}
-appliquerModulesActifs();
-
 // Demande au navigateur de ne pas effacer les donnees quand il manque de place.
 if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist();
@@ -1707,21 +1516,6 @@ function supprimerExercice(i) {
     etat.muscu.splice(i, 1);
     save();
     render();
-}
-
-function majEtatCourse(enCourse) {
-    if (enCourse) {
-        document.getElementById("course-etat").textContent = "● En cours";
-        document.getElementById("btn-start-course").hidden = true;
-        document.getElementById("btn-pause-course").hidden = false;
-        document.getElementById("btn-stop-course").hidden = false;
-    }
-    else {
-        document.getElementById("course-etat").textContent = "Prêt";
-        document.getElementById("btn-start-course").hidden = false;
-        document.getElementById("btn-pause-course").hidden = true;
-        document.getElementById("btn-stop-course").hidden = true;
-    }
 }
 
 function ouvrirDialogue(message, options) {
@@ -1785,9 +1579,8 @@ function celebrer(message) {
 
 
 function calculerClasse() {
-    if (etat.muscu.length > etat.course.length) return "Bruiser";
-    if (etat.course.length > etat.muscu.length) return "Rôdeur";
-    return "Hybride";
+    const classes = { force: "Bruiser", masse: "Colosse", forme: "Athlète" };
+    return classes[etat.objectif] || "Bruiser";
 }
 function calculerTitre() {
     if (etat.bestStreak >= 30) return "Sans faille";
@@ -1811,9 +1604,6 @@ function renderBadges() {
     liste.innerHTML = "";
     for (let i = 0; i < badges.length; i++) {
         const b = badges[i];
-        if (b.type === "course" && !MODULES_ACTIFS.course) {
-            continue;
-        }
         const ligne = document.createElement("li");
         if (etat.badges[b.id]) {
             ligne.textContent = "✅ " + b.nom + " (" + b.xp + " XP)";
@@ -1871,6 +1661,35 @@ function noterRecent(idExo) {
     localStorage.setItem("exosRecents", JSON.stringify(exosRecents));
 }
 
+// Exercices que l'utilisateur fait vraiment : au moins 2 seances, les 8 plus frequents.
+function exercicesHabituels() {
+    const compte = {};
+    for (let i = 0; i < etat.seances.length; i++) {
+        const vus = {};
+        const series = etat.seances[i].series;
+        for (let j = 0; j < series.length; j++) {
+            const id = series[j].id;
+            if (id && !vus[id]) {
+                vus[id] = true;
+                compte[id] = (compte[id] || 0) + 1;
+            }
+        }
+    }
+    const ids = Object.keys(compte).filter(function(id) {
+        return compte[id] >= 2;
+    }).sort(function(a, b) {
+        return compte[b] - compte[a];
+    }).slice(0, 8);
+    const resultat = [];
+    for (let i = 0; i < ids.length; i++) {
+        const ex = trouverExercice(ids[i]);
+        if (ex) {
+            resultat.push(ex);
+        }
+    }
+    return resultat;
+}
+
 function renderSelecteur(recherche) {
     const liste = document.getElementById("selecteur-liste");
     liste.innerHTML = "";
@@ -1910,12 +1729,10 @@ function renderSelecteur(recherche) {
             recents.push(ex);
         }
     }
-    const favoris = EXERCICES.filter(function(e){ return e.favori; });
-    const autres = EXERCICES.filter(function(e){ return !e.favori; });
 
     ajouterSection(liste, "Récents", recents);
-    ajouterSection(liste, "Favoris", favoris);
-    ajouterSection(liste, "Tous les exercices", autres);
+    ajouterSection(liste, "Tes habituels", exercicesHabituels());
+    ajouterSection(liste, "Tous les exercices", EXERCICES);
 }
 
 function ajouterSection(liste, titre, exercices) {
@@ -2472,7 +2289,7 @@ function appliquerSuggestion(indexExo, suggestion) {
     renderSeance();
 }
 
-// Repos : choix de Kylian pour l'exercice, sinon selon le materiel.
+// Repos : choix de l'utilisateur pour l'exercice, sinon selon le materiel.
 function reposPour(idExo) {
     if (reposExos[idExo]) {
         return reposExos[idExo];
@@ -3430,6 +3247,8 @@ function afficherResume(donnees) {
         xp: etat.xp
     };
     dessinerResume(document.getElementById("resume-canvas"), dernierResume);
+    const joursSauvegarde = etat.derniereSauvegarde ? joursEntre(etat.derniereSauvegarde, todayStr()) : null;
+    document.getElementById("resume-rappel").hidden = !(joursSauvegarde === null || joursSauvegarde >= 7);
     document.getElementById("resume-seance").hidden = false;
 }
 
@@ -3773,9 +3592,6 @@ function renderModules() {
         eauTotal += etat.hydratation.prises[i].ml;
     }
     const modules = [{ nom: "Muscu", pct: etat.seances.length / 5 * 100 }];
-    if (MODULES_ACTIFS.course) {
-        modules.push({ nom: "Course", pct: etat.course.length / 3 * 100 });
-    }
     modules.push({ nom: "Hydratation", pct: eauTotal / etat.hydratation.objectif * 100 });
 
     const RAYON = 42;
@@ -3832,9 +3648,6 @@ function renderCalendrierModules() {
     const conteneur = document.getElementById("calendrier-modules");
     conteneur.innerHTML = "";
     const modules = [{ nom: "Muscu", data: etat.muscu, couleur: "#8C8B5E" }];
-    if (MODULES_ACTIFS.course) {
-        modules.push({ nom: "Course", data: etat.course, couleur: "#8C8B5E" });
-    }
     for (let m = 0; m < modules.length; m++) {
         const mod = modules[m];
         const rangee = document.createElement("div");
@@ -3860,119 +3673,6 @@ function renderCalendrierModules() {
         }
         conteneur.appendChild(rangee);
     }
-}
-
-function traiterPosition(position) {
-    if (position.coords.accuracy > 35) {
-        return;
-    }
-    const lat = position.coords.latitude;
-    const lon = position.coords.longitude;
-    if (dernierePosition) {
-        distanceCourse += distanceKm(dernierePosition.lat, dernierePosition.lon, lat, lon);
-    }
-    dernierePosition = { lat: lat, lon: lon }
-    document.getElementById("course-distance").textContent = "Distance : " + distanceCourse.toFixed(2) + " km";
-    pointsTrace.push([lat, lon]);
-
-    if (ligneTrace) {
-        ligneTrace.setLatLngs(pointsTrace);
-    } else {
-        ligneTrace = L.polyline(pointsTrace, { color: "#5DBEBE", weight: 5 }).addTo(carte);
-    }
-
-    if (marqueur) {
-        marqueur.setLatLng([lat, lon]);
-    } else {
-        marqueur = L.circleMarker([lat, lon], { radius: 8, color: "#ffffff", fillColor: "#5DBEBE", fillOpacity: 1 }).addTo(carte);
-    }
-
-    if (pointsTrace.length === 1) {
-        carte.setView([lat, lon], 16);
-    } else {
-        carte.panTo([lat, lon]);
-    }
-}
-
-function renderNutrition() {
-    const repasJour = etat.nutrition.repas.filter(function (r) { return r.date === todayStr(); });
-    let kcal = 0, prot = 0, gluc = 0, lip = 0;
-    for (let i = 0; i < repasJour.length; i++) {
-        kcal += repasJour[i].kcal;
-        prot += repasJour[i].prot;
-        gluc += repasJour[i].gluc;
-        lip += repasJour[i].lip;
-    }
-    const objectif = etat.nutrition.objectif;
-    const restant = Math.max(0, objectif - kcal);
-    document.getElementById("nutri-calories").textContent = Math.round(kcal) + " / " + objectif + " kcal — reste " + Math.round(restant);
-    document.getElementById("nutri-fill").style.width = Math.min(100, kcal / objectif * 100) + "%";
-    document.getElementById("nutri-macros").textContent = "P " + Math.round(prot) + "g · G " + Math.round(gluc) + "g · L " + Math.round(lip) + "g";
-    const liste = document.getElementById("nutri-repas");
-    liste.innerHTML = "";
-    if (repasJour.length === 0) {
-        liste.innerHTML = "<li>Aucun repas aujourd'hui. Ajoute ton premier plat !</li>";
-        return;
-    }
-    for (let i = 0; i < repasJour.length; i++) {
-        const li = document.createElement("li");
-        li.textContent = repasJour[i].nom + " — " + Math.round(repasJour[i].kcal) + " kcal";
-        liste.appendChild(li);
-    }
-}
-
-function chercherAliment() {
-    const terme = document.getElementById("nutri-input").value;
-    if (!terme) return;
-    const url = "/.netlify/functions/food?q=" + encodeURIComponent(terme);
-    document.getElementById("nutri-resultats").innerHTML = "<li>Recherche...</li>";
-    fetch(url)
-        .then(function (reponse) { return reponse.json(); })
-        .then(function (data) { afficherResultats(data.products); })
-        .catch(function (err) {
-            document.getElementById("nutri-resultats").innerHTML = "<li>Erreur : " + err.message + "</li>";
-            console.log("Erreur nutrition :", err);
-        });
-}
-
-function afficherResultats(produits) {
-    const liste = document.getElementById("nutri-resultats");
-    liste.innerHTML = "";
-    for (let i = 0; i < produits.length; i++) {
-        const p = produits[i];
-        const n = p.nutriments || {};
-        const kcal = n["energy-kcal_100g"];
-        if (!p.product_name || kcal === undefined) { continue; }
-        const li = document.createElement("li");
-        li.textContent = p.product_name + " — " + Math.round(kcal) + " kcal/100g";
-        li.style.cursor = "pointer";
-        li.addEventListener("click", function () {
-            ajouterRepas(p.product_name, kcal, n.proteins_100g || 0, n.carbohydrates_100g || 0, n.fat_100g || 0);
-        });
-        liste.appendChild(li);
-    }
-    if (liste.innerHTML === "") { liste.innerHTML = "<li>Aucun résultat exploitable</li>"; }
-}
-
-function ajouterRepas(nom, kcal100, prot100, gluc100, lip100) {
-    demanderNombre("Combien de grammes de " + nom + " ?", 100).then(function(grammes) {
-        if (!(grammes > 0)) {
-            return;
-        }
-        const facteur = grammes / 100;
-        etat.nutrition.repas.push({
-            nom: nom,
-            kcal: kcal100 * facteur,
-            prot: prot100 * facteur,
-            gluc: gluc100 * facteur,
-            lip: lip100 * facteur,
-            date: todayStr()
-        });
-        document.getElementById("nutri-resultats").innerHTML = "";
-        document.getElementById("nutri-input").value = "";
-        render();
-        save();
-    });
 }
 
 if (seanceEnCours) {

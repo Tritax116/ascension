@@ -16,3 +16,6 @@ desktop.ini
 # Logs
 *.log
 npm-debug.log*
+
+# Documents de travail de Claude (contiennent des infos personnelles)
+Claude outputs/

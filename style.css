@@ -1,22 +1,3 @@
-@font-face {
-    font-family: "Morhefa";
-    src: url("fonts/morhefa-400.woff2") format("woff2");
-    font-weight: 400;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Morhefa";
-    src: url("fonts/morhefa-500.woff2") format("woff2");
-    font-weight: 500;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Morhefa";
-    src: url("fonts/morhefa-700.woff2") format("woff2");
-    font-weight: 700;
-    font-display: swap;
-}
-
 :root {
     --bg: #12130E;
     --surface: #1A1C14;
@@ -46,8 +27,8 @@
     --rayon: 16px;
     --ombre: none;
 
-    /* Deux familles : Morhefa est une police d'affichage, illisible en petit.
-       Elle habille les titres et les chiffres ; le texte courant passe en police systeme. */
+    /* Polices systeme uniquement : rien n'est telecharge, donc aucune licence a gerer
+       et aucune requete vers un service tiers. */
     --police-titre: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     --police-texte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
@@ -57,7 +38,7 @@
     --verre-flou: blur(10px);
 
     /* Ajoutes par le theme Bonsai */
-    --police-chiffres: "Morhefa", system-ui, sans-serif;
+    --police-chiffres: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 
 body {
@@ -389,35 +370,15 @@ h1 {
     min-height: auto;
 }
 
-.course-stats {
-    background-color: var(--surface);
-    border-radius: 12px;
-    padding: var(--espace-lg);
-    margin-bottom: var(--espace-lg);
-}
 
-.course-stats p {
-    margin: var(--espace-sm) 0;
-    font-size: var(--texte-h2);
-}
 
-#btn-start-course {
-    display: block;
-    width: 100%;
-    font-size: var(--texte-h1);
-    padding: var(--espace-lg);
-    margin-bottom: var(--espace-md);
-}
 
-#course-etat {
-    color: var(--succes);
-    font-weight: bold;
-    margin-top: 0;
-}
 
-#btn-start-course[hidden] {
-    display: none;
-}
+
+
+
+
+
 
 
 
@@ -477,14 +438,12 @@ h1 {
     min-height: 44px;
 }
 
-.course-stats,
 .compteur,
 #detail-muscle,
 #celebration-contenu {
     box-shadow: var(--ombre);
 }
 
-.course-stats,
 .compteur,
 #detail-muscle,
 #celebration-contenu,
@@ -614,28 +573,19 @@ h1 {
     background-color: var(--surface-2);
 }
 
-#carte-course {
-    height: 260px;
-    border-radius: var(--rayon);
-    margin: 16px 0;
-    overflow: hidden;
-}
+
 
 .compteur-valeur,
 #rang-score,
 #seance-duree,
 #seance-volume,
 #seance-series,
-#course-distance,
-#course-temps,
-#course-allure,
-#hydra-texte,
-#nutri-calories {
+#hydra-texte {
     font-variant-numeric: tabular-nums;
 }
 /* ===========================================================
    Hierarchie typographique
-   Morhefa habille ce qui doit frapper ; le reste reste lisible.
+   Les chiffres cles et les titres ressortent ; le reste reste lisible.
    =========================================================== */
 
 #app-nom,
@@ -649,9 +599,7 @@ h3,
 #seance-volume,
 #seance-series,
 #quete-timer,
-#nutri-calories,
 #hydra-texte,
-.course-stats p,
 #detail-nom {
     font-family: var(--police-titre);
 }
@@ -676,7 +624,7 @@ h3 {
 }
 
 /* Les etiquettes minuscules repassent en police systeme : c'est la
-   ou Morhefa devenait penible a lire. */
+   ou une police d'affichage devient penible a lire. */
 .compteur-label,
 .onglet-label,
 .cal-label,
@@ -690,16 +638,13 @@ h3 {
    =========================================================== */
 
 .compteur,
-.course-stats,
 #quete-du-jour,
-#hydratation,
-.nutri-resume {
+#hydratation {
     border: 1px solid rgba(180, 179, 137, 0.10);
 }
 
 #quete-du-jour,
-#hydratation,
-.nutri-resume {
+#hydratation {
     background: linear-gradient(160deg, #1F2016, var(--surface));
     border-radius: var(--rayon);
     padding: var(--espace-lg);
@@ -796,10 +741,7 @@ h3 {
 
 ul#liste-exercice,
 ul#seances-historique,
-ul#liste-courses,
 ul#liste-badges,
-ul#nutri-repas,
-ul#nutri-resultats,
 ul#routine-liste,
 ul#seance-liste {
     list-style: none;
@@ -808,10 +750,7 @@ ul#seance-liste {
 
 #liste-exercice li,
 #seances-historique li,
-#liste-courses li,
 #liste-badges li,
-#nutri-repas li,
-#nutri-resultats li,
 #routine-liste li,
 #seance-liste li {
     padding: var(--espace-sm) var(--espace-md);
@@ -822,9 +761,7 @@ ul#seance-liste {
     gap: var(--espace-sm);
 }
 
-#nutri-resultats li:active {
-    background: rgba(140, 139, 94, 0.12);
-}
+
 
 #modules-progression {
     display: grid;
@@ -1267,17 +1204,13 @@ select):focus {
 
 /* ---------- Boutons : zones d'action pleine largeur ---------- */
 #btn-demarrer-seance,
-#btn-mesurer-mobilite,
-#page-course .btn-primaire,
-#page-course .btn-secondaire {
+#btn-mesurer-mobilite {
     display: block;
     width: 100%;
     margin-bottom: var(--espace-md);
 }
 
-#page-course button[hidden] {
-    display: none;
-}
+
 
 /* ---------- Muscu ---------- */
 .vues-muscle {
@@ -1340,15 +1273,9 @@ select):focus {
 }
 
 /* ---------- Nutrition ---------- */
-.nutri-recherche {
-    display: flex;
-    gap: var(--espace-sm);
-}
 
-.nutri-recherche input {
-    flex: 1;
-    min-width: 0;
-}
+
+
 
 #btn-hydra {
     background: transparent;
@@ -1358,10 +1285,7 @@ select):focus {
     margin: var(--espace-sm) 0;
 }
 
-#nutri-macros {
-    font-size: var(--texte-label);
-    color: var(--texte-dim);
-}
+
 
 /* ---------- Mobilite ---------- */
 
@@ -1762,8 +1686,10 @@ body.en-seance #page-seance { padding-bottom: 9rem; }
     border: 1px solid var(--bordure);
     border-radius: 12px;
 }
-.onb-objectifs, #onb-jours { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.onb-objectifs .filtre-puce, #onb-jours .filtre-puce { min-height: 3rem; padding: 0 1rem; font-size: 1rem; }
+.onb-objectifs,
+#onb-jours { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.onb-objectifs .filtre-puce,
+#onb-jours .filtre-puce { min-height: 3rem; padding: 0 1rem; font-size: 1rem; }
 .onb-actions { display: flex; gap: 0.5rem; justify-content: space-between; margin-top: 1.5rem; }
 .onb-actions button { min-height: 3rem; min-width: 7rem; }
 #onb-programme { list-style: none; padding: 0; margin: 1rem 0; }
@@ -1836,7 +1762,7 @@ h3 {
     margin-top: var(--espace-2xl);
 }
 
-/* ---------- Morhefa : uniquement les chiffres cles et le rang ---------- */
+/* ---------- Police des chiffres cles et du rang ---------- */
 #app-nom,
 #level-badge,
 .compteur-valeur,
@@ -1878,9 +1804,7 @@ h3 {
 #streak-semaine,
 #quete-du-jour,
 #hydratation,
-.nutri-resume,
 .compteur,
-.course-stats,
 .anneau,
 #seance-entete,
 #detail-muscle,
@@ -2006,17 +1930,13 @@ select):focus,
 /* ---------- Listes : separees par un trait fin ---------- */
 #liste-exercice li,
 #seances-historique li,
-#liste-courses li,
 #liste-badges li,
-#nutri-repas li,
-#nutri-resultats li,
 #routine-liste li,
 .exo-ligne {
     border-bottom: 1px solid var(--verre-bordure);
 }
 
-.exo-ligne:active,
-#nutri-resultats li:active {
+.exo-ligne:active {
     background: rgba(142, 154, 98, 0.10);
 }
 
@@ -2138,3 +2058,20 @@ select):focus,
 #calibration-liste li { margin-bottom: 0.4rem; }
 
 .seance-exo-unite { font-family: var(--police-texte); font-size: 0.75rem; font-weight: 400; color: var(--texte-dim); }
+
+/* ===========================================================
+   PUBLICATION : mentions, avertissement donnees, accessibilite
+   =========================================================== */
+.note-donnees { padding: 0.6rem 0.8rem; background: var(--surface); border-left: 3px solid var(--kaki); border-radius: 8px; }
+.resume-rappel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; text-align: center; background: var(--surface); border-radius: 12px; }
+.resume-rappel p { margin: 0; font-size: 0.9rem; }
+.resume-rappel button { min-height: 3rem; }
+.mentions { margin: 0 0 0.75rem; padding: 0.6rem 0.9rem; background: var(--surface); border-radius: 12px; }
+.mentions summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.mentions p { margin: 0.5rem 0; font-size: 0.9rem; line-height: 1.5; color: var(--texte-dim); }
+
+/* Le zoom est autorise (accessibilite) : sur iPhone, un champ de moins de 16 px
+   declencherait un zoom automatique a la saisie, donc on force 16 px la-bas. */
+@supports (-webkit-touch-callout: none) {
+    input, select, textarea { font-size: 16px !important; }
+}
