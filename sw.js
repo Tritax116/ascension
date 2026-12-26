@@ -1,4 +1,4 @@
-const CACHE = "ascension-v16";
+const CACHE = "ascension-v17";
 const FICHIERS = [
     "index.html",
     "style.css",
@@ -6,6 +6,15 @@ const FICHIERS = [
     "icon-192.png",
     "icon-512.png",
     "exercices.js",
+    "manifest.json",
+    "favicon.ico",
+    "icon-maskable-192.png",
+    "icon-maskable-512.png",
+    "avatar-pixel-0.png",
+    "avatar-pixel-1.png",
+    "avatar-pixel-2.png",
+    "avatar-pixel-3.png",
+    "avatar-pixel-4.png",
 ];
 
 self.addEventListener("install", function(e){

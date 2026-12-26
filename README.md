@@ -23,9 +23,10 @@ rangs de force par exercice, quêtes et défis du jour, avatar, village, résum�
 | `app.js` | Toute la logique : rangs, XP, quêtes, séance, programmes, rang de force, progression, import/export |
 | `exercices.js` | Catalogue de 77 exercices (muscle, matériel, consigne de technique) |
 | `manifest.json` | Configuration PWA |
-| `sw.js` | Service worker (cache `ascension-v16`, network-first) |
+| `sw.js` | Service worker (cache `ascension-v17`, network-first) |
 | `avatar-pixel-0..4.png` | Les 5 stades de l'avatar (un par rang) |
-| `icon-192.png`, `icon-512.png` | Icônes PWA (la même image sert d'icône « maskable ») |
+| `icon-192.png`, `icon-512.png` | Icônes PWA |
+| `icon-maskable-192.png`, `icon-maskable-512.png` | Icônes « maskable » (kaki bord à bord, le « A » reste dans la zone sûre) |
 
 ## Lancer en local
 
@@ -74,7 +75,7 @@ L'`id` d'un exercice est sa clé stable : ne jamais le changer.
 ## Rangs de force
 
 Le rang d'un exercice compare ton 1RM estimé (formule d'Epley, jusqu'à 12 répétitions) à ton poids de corps.
-Les barèmes viennent de Strength Level (hommes, ligne 80 kg) : voir `STANDARDS_EXO` dans `app.js`.
+Les seuils sont des ratios (1RM / poids de corps) recalculés à partir des ordres de grandeur publiés par Strength Level (hommes, ligne 80 kg, arrondis) : voir `STANDARDS_EXO` dans `app.js`. Ne pas recopier leurs tables.
 Les exercices sans barème public ne sont pas classés. Ce sont des repères indicatifs.
 
 ## Historique
