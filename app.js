@@ -651,24 +651,31 @@ function save() {
 }
 
 const citations = [
-    "Stay hard?", "La discipline, c'est la liberté"];
+    "La discipline, c'est la liberté.",
+    "Un peu plus fort qu'hier.",
+    "Le plus dur, c'est de passer la porte.",
+    "Régulier bat parfait.",
+    "Chaque montagne se grimpe un pas après l'autre.",
+    "La barre ne ment jamais.",
+    "Repose-toi, mais ne renonce pas."
+];
 
 
 function markPresence() {
-    const hoy = todayStr();
+    const aujourdhui = todayStr();
     const rang = getRang();
-    if (etat.history[hoy] && etat.history[hoy].presence)
+    if (etat.history[aujourdhui] && etat.history[aujourdhui].presence)
         return;
-    etat.history[hoy] = { presence: true };
+    etat.history[aujourdhui] = { presence: true };
     etat.xp += 10;
-    const ayer = addDays(hoy, -1);
-    if (etat.lastActiveDate === ayer) {
+    const hier = addDays(aujourdhui, -1);
+    if (etat.lastActiveDate === hier) {
         etat.streak += 1;
     }
     else {
         etat.streak = 1;
         if (etat.lastActiveDate) {
-            const jours = joursEntre(etat.lastActiveDate, hoy);
+            const jours = joursEntre(etat.lastActiveDate, aujourdhui);
             if (jours >= 7) {
                 if (rang.index > 0) {
                     etat.xp = rangs[rang.index - 1].seuil;
@@ -679,7 +686,7 @@ function markPresence() {
     if (etat.streak > etat.bestStreak) {
         etat.bestStreak = etat.streak;
     }
-    etat.lastActiveDate = hoy;
+    etat.lastActiveDate = aujourdhui;
     render();
     save();
 }
@@ -843,7 +850,7 @@ function valeurBadge(type) {
 
 function render() {
     ;
-    const hoy = todayStr();
+    const aujourdhui = todayStr();
     const rang = getRang();
     const rangActuel = rang.nom + " " + rang.division;
     if (etat.dernierRang && etat.dernierRang !== rangActuel) {
@@ -852,7 +859,7 @@ function render() {
     }
     etat.dernierRang = rangActuel;
     const stageAvatar = nomsRangs.indexOf(rang.nom);
-    const dejaFait = (etat.history[hoy] && etat.history[hoy].presence) || seanceEnCours || besoinOnboarding();
+    const dejaFait = (etat.history[aujourdhui] && etat.history[aujourdhui].presence) || seanceEnCours || besoinOnboarding();
     document.getElementById("lock-screen").hidden = dejaFait;
     document.getElementById("dashboard").hidden = !dejaFait;
     const prochain = xpProchainStade();
@@ -866,7 +873,7 @@ function render() {
     document.getElementById("quote").textContent = citationsAleatoire();
     document.getElementById("xp-fill").style.width = rang.pourcentage + "%";
     document.getElementById("xp-fill").style.backgroundColor = rang.couleur;
-    document.getElementById("avatar").innerHTML = '<img src="avatar-pixel-' + stageAvatar + '.png" alt="avatar">'; document.getElementById("fiche-classe").textContent = "Classe : " + calculerClasse();
+    document.getElementById("avatar").innerHTML = '<img src="avatar-pixel-' + stageAvatar + '.png" alt="Avatar, stade ' + (stageAvatar + 1) + ' sur ' + nomsRangs.length + '">'; document.getElementById("fiche-classe").textContent = "Classe : " + calculerClasse();
     document.getElementById("fiche-titre").textContent = "Titre : " + calculerTitre();
     document.getElementById("message-coach").textContent = messageCoach();
     renderProfilProgramme();
@@ -1235,7 +1242,7 @@ function genererQueteDuJour() {
         objectifs.push({ cle: "seance", nom: "Séance du jour", cible: 1, actuel: 0 });
         objectifs.push({ cle: "series", nom: "Séries validées", cible: penalite ? 15 : 10, actuel: 0 });
     }
-    objectifs.push({ cle: "eau", nom: "Hydratation", cible: Math.round(etat.poids * 33), actuel: 0, unite: " ml" });
+    objectifs.push({ cle: "eau", nom: "Hydratation", cible: objectifEau(etat.poids), actuel: 0, unite: " ml" });
     etat.quete = {
         date: aujourdhui,
         penalite: penalite,
@@ -1343,13 +1350,19 @@ function tempsRestantQuete() {
 
 setInterval(tempsRestantQuete, 1000);
 
+// 33 ml par kg de poids de corps, arrondi a 100 ml pres.
+function objectifEau(poids) {
+    return Math.round(poids * 33 / 100) * 100;
+}
+
 function genererHydratationDuJour() {
     if (etat.hydratation && etat.hydratation.date === todayStr()) {
+        etat.hydratation.objectif = objectifEau(etat.poids);
         return;
     }
     etat.hydratation = {
         date: todayStr(),
-        objectif: Math.round(etat.poids * 33),
+        objectif: objectifEau(etat.poids),
         prises: []
     };
     save();
@@ -1459,7 +1472,7 @@ function terminerOnboarding() {
     }
     etat.poids = poids;
     etat.poidsDefini = true;
-    etat.hydratation.objectif = Math.round(poids * 33);
+    etat.hydratation.objectif = objectifEau(poids);
     etat.objectif = onboardingEtat.objectif;
     etat.planning = { jours: onboardingEtat.jours.slice(), type: typePourJours(onboardingEtat.jours.length) };
     etat.onboardingFait = true;
@@ -1492,7 +1505,7 @@ function appliquerPoids(poids) {
     }
     etat.poids = poids;
     etat.poidsDefini = true;
-    etat.hydratation.objectif = Math.round(poids * 33);
+    etat.hydratation.objectif = objectifEau(poids);
     save();
     render();
 }

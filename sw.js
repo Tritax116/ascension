@@ -1,4 +1,4 @@
-const CACHE = "ascension-v17";
+const CACHE = "ascension-v18";
 const FICHIERS = [
     "index.html",
     "style.css",

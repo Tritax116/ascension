@@ -2075,3 +2075,19 @@ select):focus,
 @supports (-webkit-touch-callout: none) {
     input, select, textarea { font-size: 16px !important; }
 }
+
+/* ---------- Grand ecran : l'app reste une colonne centree ----------
+   Les fonds fixes (en-tete, selecteur) gardent toute la largeur, seul leur contenu est aligne. */
+:root { --colonne: 480px; }
+#dashboard,
+#lock-screen { max-width: var(--colonne); margin-left: auto; margin-right: auto; }
+#app-header,
+#selecteur-exercice {
+    padding-left: max(var(--espace-lg), calc((100% - var(--colonne)) / 2));
+    padding-right: max(var(--espace-lg), calc((100% - var(--colonne)) / 2));
+}
+#barre-repos { box-sizing: border-box; max-width: var(--colonne); margin: 0 auto; }
+
+/* Barres de defilement sombres sur ordinateur */
+:root { color-scheme: dark; scrollbar-color: var(--kaki-fonce) transparent; }
+.filtres-rangee { scrollbar-width: thin; }
