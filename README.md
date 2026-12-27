@@ -23,7 +23,7 @@ rangs de force par exercice, quêtes et défis du jour, avatar, village, résum�
 | `app.js` | Toute la logique : rangs, XP, quêtes, séance, programmes, rang de force, progression, import/export |
 | `exercices.js` | Catalogue de 77 exercices (muscle, matériel, consigne de technique) |
 | `manifest.json` | Configuration PWA |
-| `sw.js` | Service worker (cache `ascension-v18`, network-first) |
+| `sw.js` | Service worker (cache `ascension-v19`, network-first) |
 | `avatar-pixel-0..4.png` | Les 5 stades de l'avatar (un par rang) |
 | `icon-192.png`, `icon-512.png` | Icônes PWA |
 | `icon-maskable-192.png`, `icon-maskable-512.png` | Icônes « maskable » (kaki bord à bord, le « A » reste dans la zone sûre) |

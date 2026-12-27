@@ -1,9 +1,51 @@
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");
 }
+
+let clesIllisibles = [];
+let stockagePleinSignale = false;
+
+// Lit une cle du stockage. Si la valeur est illisible, elle est mise de cote sous
+// "<cle>_illisible" et l'app repart avec la valeur par defaut au lieu de planter.
+function lireJSON(cle, defaut) {
+    let brut = null;
+    try {
+        brut = localStorage.getItem(cle);
+        if (brut === null) {
+            return defaut;
+        }
+        const valeur = JSON.parse(brut);
+        return valeur === null ? defaut : valeur;
+    } catch (erreur) {
+        clesIllisibles.push(cle);
+        try {
+            localStorage.removeItem(cle);
+            localStorage.setItem(cle + "_illisible", brut);
+        } catch (erreurCopie) {
+        }
+        return defaut;
+    }
+}
+
+// Ecrit une cle du stockage. Renvoie false si l'ecriture a echoue ; l'alerte ne
+// s'affiche qu'une fois, sinon elle reviendrait a chaque chiffre tape en seance.
+function ecrireJSON(cle, valeur) {
+    try {
+        localStorage.setItem(cle, JSON.stringify(valeur));
+        stockagePleinSignale = false;
+        return true;
+    } catch (erreur) {
+        if (!stockagePleinSignale) {
+            stockagePleinSignale = true;
+            informer("Stockage plein : tes derniers changements ne sont pas enregistrés. Exporte tes données maintenant (Profil).");
+        }
+        return false;
+    }
+}
+
 let filtreMuscle = null;
 let verrouEcran = null;
-let seanceEnCours = JSON.parse(localStorage.getItem("seanceEnCours")) || null;
+let seanceEnCours = lireJSON("seanceEnCours", null);
 let finRepos = 0;
 const PAS_REPOS = 15;
 const REPOS_MIN = 15;
@@ -12,9 +54,9 @@ let totalRepos = 0;
 let contexteAudio = null;
 let dialogueResolve = null;
 let historiqueComplet = false;
-let reposExos = JSON.parse(localStorage.getItem("reposExos")) || {};
-let exosRecents = JSON.parse(localStorage.getItem("exosRecents")) || [];
-let exosPerso = JSON.parse(localStorage.getItem("exosPerso")) || [];
+let reposExos = lireJSON("reposExos", {});
+let exosRecents = lireJSON("exosRecents", []);
+let exosPerso = lireJSON("exosPerso", []);
 for (let i = 0; i < exosPerso.length; i++) {
     EXERCICES.push(exosPerso[i]);
 }
@@ -526,7 +568,7 @@ function renderAnneaux() {
 }
 
 
-let etat = JSON.parse(localStorage.getItem("etat")) || { xp: 0, streak: 0, bestStreak: 0, lastActiveDate: null, history: {}, muscu: [] };
+let etat = lireJSON("etat", { xp: 0, streak: 0, bestStreak: 0, lastActiveDate: null, history: {}, muscu: [] });
 const badges = [
     { id: "muscu10", nom: "10 exercices de muscu", type: "muscu", cible: 10, xp: 150 },
     { id: "seances10", nom: "10 séances terminées", type: "seances", cible: 10, xp: 150 },
@@ -581,10 +623,12 @@ function importerDonnees(fichier) {
             if (!ok) {
                 return;
             }
-            localStorage.setItem("etat", JSON.stringify(donnees.etat));
-            localStorage.setItem("exosPerso", JSON.stringify(donnees.exercicesPerso || []));
+            if (!ecrireJSON("etat", donnees.etat)) {
+                return;
+            }
+            ecrireJSON("exosPerso", donnees.exercicesPerso || []);
             if (donnees.seanceEnCours) {
-                localStorage.setItem("seanceEnCours", JSON.stringify(donnees.seanceEnCours));
+                ecrireJSON("seanceEnCours", donnees.seanceEnCours);
             } else {
                 localStorage.removeItem("seanceEnCours");
             }
@@ -643,11 +687,7 @@ function exporterDonnees() {
 }
 
 function save() {
-    try {
-        localStorage.setItem("etat", JSON.stringify(etat));
-    } catch (erreur) {
-        informer("Stockage plein : exporte tes données (Profil), puis supprime d'anciennes courses.");
-    }
+    ecrireJSON("etat", etat);
 }
 
 const citations = [
@@ -1671,7 +1711,7 @@ function noterRecent(idExo) {
     exosRecents = exosRecents.filter(function(id) { return id !== idExo; });
     exosRecents.unshift(idExo);
     exosRecents = exosRecents.slice(0, 6);
-    localStorage.setItem("exosRecents", JSON.stringify(exosRecents));
+    ecrireJSON("exosRecents", exosRecents);
 }
 
 // Exercices que l'utilisateur fait vraiment : au moins 2 seances, les 8 plus frequents.
@@ -1816,7 +1856,7 @@ function creerExercicePerso(evenement) {
     };
     exosPerso.push(ex);
     EXERCICES.push(ex);
-    localStorage.setItem("exosPerso", JSON.stringify(exosPerso));
+    ecrireJSON("exosPerso", exosPerso);
     afficherFormCreerExo(false);
     choisirExercice(ex);
 }
@@ -2319,7 +2359,7 @@ function reposPour(idExo) {
 
 function changerReposExo(idExo, delta) {
     reposExos[idExo] = Math.min(REPOS_MAX, Math.max(REPOS_MIN, reposPour(idExo) + delta));
-    localStorage.setItem("reposExos", JSON.stringify(reposExos));
+    ecrireJSON("reposExos", reposExos);
     renderSeance();
 }
 
@@ -3373,7 +3413,7 @@ function telechargerResume() {
 
 function sauverSeance() {
     if (seanceEnCours) {
-        localStorage.setItem("seanceEnCours", JSON.stringify(seanceEnCours));
+        ecrireJSON("seanceEnCours", seanceEnCours);
     } else {
         localStorage.removeItem("seanceEnCours");
     }
@@ -3691,4 +3731,10 @@ function renderCalendrierModules() {
 if (seanceEnCours) {
     renderSeance();
     changerPage("seance");
+}
+
+if (clesIllisibles.indexOf("etat") !== -1) {
+    informer("Tes données étaient illisibles, l'app est repartie de zéro. Si tu as une sauvegarde : Profil → Importer.");
+} else if (clesIllisibles.indexOf("seanceEnCours") !== -1) {
+    informer("Ta séance en cours était illisible et n'a pas pu être reprise. Ton historique est intact.");
 }
